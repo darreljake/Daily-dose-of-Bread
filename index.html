@@ -41,7 +41,25 @@ blockquote{margin:0;font:500 clamp(23px,5.6vw,30px)/1.38 Fraunces,Georgia,serif;
 .note{min-height:1.4em;margin:10px 0 0;font-size:15px;color:var(--soft)}
 footer{max-width:720px;margin:0 auto;padding:18px 18px 36px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
 footer p{margin:6px 0}
-@media(prefers-reduced-motion:no-preference){.rays{transform-origin:360px 190px;animation:turn 90s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}}
+[hidden]{display:none!important}
+#reveal{position:relative}
+#reveal.covered{height:320px;border-radius:16px;overflow:hidden}
+.scratching .art{display:none}
+.scratching header{padding-bottom:18px}
+.foil{position:absolute;inset:0;width:100%;height:100%;border-radius:16px;touch-action:none;cursor:grab}
+.tut{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:#3a1018;pointer-events:none;transition:opacity .3s}
+.tut strong{font:600 clamp(24px,6.5vw,32px)/1.2 Fraunces,Georgia,serif}
+.tut .hand{font-size:44px;line-height:1}
+.tut span:last-child{font-weight:600}
+.started .tut{opacity:0}
+.skip{display:block;margin:10px auto 0;font:600 15px/1 inherit;font-family:inherit;min-height:44px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer}
+.skip:focus-visible{outline:3px solid var(--sun)}
+.bonus{margin:22px 0 0;padding:16px 18px;border:2px dashed var(--gold);border-radius:16px;text-align:center}
+.bonus h2{margin:0 0 4px;font:600 16px/1.3 inherit;font-family:inherit;color:var(--soft)}
+.bonus p{margin:0;font-size:19px;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.hand{animation:rub 1.4s ease-in-out infinite}@keyframes rub{0%,100%{transform:translateX(-44px) rotate(-12deg)}50%{transform:translateX(44px) rotate(12deg)}}
+.pop{animation:pop .5s ease-out}@keyframes pop{from{transform:scale(.85);opacity:0}}
+.rays{transform-origin:360px 190px;animation:turn 90s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}}
 </style>
 </head>
 <body>
@@ -66,8 +84,24 @@ footer p{margin:6px 0}
   </svg>
 </header>
 <main>
-  <blockquote id="verse">…</blockquote>
-  <p class="ref" id="ref"></p>
+  <div id="reveal">
+    <div id="under">
+      <blockquote id="verse">…</blockquote>
+      <p class="ref" id="ref"></p>
+      <section class="bonus" id="bonus" hidden>
+        <h2 id="bonush"></h2>
+        <p id="bonustext"></p>
+      </section>
+    </div>
+    <canvas class="foil" id="foil" aria-hidden="true" hidden></canvas>
+    <div class="tut" id="tut" hidden>
+      <strong lang="en">Scratch to get your daily dose</strong>
+      <span class="hand" aria-hidden="true">👆</span>
+      <span id="how"></span>
+    </div>
+  </div>
+  <button type="button" class="skip" id="skip" hidden></button>
+  <div id="rest">
   <section class="msg">
     <h2 id="msgh">Mensahe para sa iyo</h2>
     <p id="msg"></p>
@@ -77,6 +111,7 @@ footer p{margin:6px 0}
     <button type="button" class="ghost" id="copy">Kopyahin</button>
   </div>
   <p class="note" id="note" aria-live="polite"></p>
+  </div>
 </main>
 <footer>
   <p id="back">Bumalik bukas para sa panibagong talata.</p>
@@ -88,17 +123,30 @@ footer p{margin:6px 0}
 const D = JSON.parse(document.getElementById('data').textContent);
 const START = Date.UTC(2026, 11, 25); // Dec 25, 2026
 const T = {
-  tl: {title:'Talata para sa araw na ito', msgh:'Mensahe para sa iyo', share:'Ibahagi', copy:'Kopyahin',
+  tl: {title:'Talata para sa araw na ito', msgh:'Mensahe para sa iyo', share:'Ibahagi', copy:'Kopyahin', how:'Kuskusin ang gintong card gamit ang daliri mo.', skip:'Ipakita na lang', bonush:'✨ May surprise ka ngayon!',
        back:'Bumalik bukas para sa panibagong talata.', src:'Mga talata: Ang Biblia (1905) at Berean Standard Bible.',
        copied:'Nakopya na. Maaari mo nang i-paste at ipadala.', fail:'Hindi makopya sa device na ito.',
        days:['Linggo','Lunes','Martes','Miyerkules','Huwebes','Biyernes','Sabado'],
        months:['Enero','Pebrero','Marso','Abril','Mayo','Hunyo','Hulyo','Agosto','Setyembre','Oktubre','Nobyembre','Disyembre']},
-  en: {title:'Verse for today', msgh:'A message for you', share:'Share', copy:'Copy',
+  en: {title:'Verse for today', msgh:'A message for you', share:'Share', copy:'Copy', how:'Rub the gold card with your finger.', skip:'Just show me', bonush:'✨ You got a surprise today!',
        back:'Come back tomorrow for a new verse.', src:'Verses: Berean Standard Bible and Ang Biblia (1905).',
        copied:'Copied. You can paste it and send it.', fail:'Copying is not available on this device.',
        days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
        months:['January','February','March','April','May','June','July','August','September','October','November','December']}
 };
+// Surprises under the scratch card: [Tagalog, English]
+const S = [
+  ['Mag-text sa isang taong matagal mo nang hindi nakakausap.','Text someone you have not talked to in a while.'],
+  ['Magpasalamat sa tatlong bagay bago ka matulog.','Name three things you are thankful for before you sleep.'],
+  ['Yakapin o kumustahin ang isang kapamilya ngayon.','Hug or check on someone in your family today.'],
+  ['Huminga nang malalim. Puwede kang magpahinga.','Take a deep breath. It is okay to rest.'],
+  ['Ipagdasal ang isang taong may pinagdadaanan.','Pray for someone who is going through something.'],
+  ['Magbigay ng taos-pusong papuri sa isang tao.','Give someone a sincere compliment.'],
+  ['Patawarin ang sarili mo sa isang pagkakamali.','Forgive yourself for one mistake.'],
+  ['Gumawa ng munting kabutihan na walang nakakaalam.','Do a small kindness that nobody knows about.'],
+  ['Basahin ulit ang talata at piliin ang salitang tumatak sa iyo.','Read the verse again and pick the word that stays with you.'],
+  ['Paalala: mahalaga ka, at hindi ka nag-iisa.','Reminder: you matter, and you are not alone.']
+];
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
@@ -131,16 +179,29 @@ const item = D[order(deviceSeed())[day % D.length]];
 const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 const $ = id => document.getElementById(id);
 let lang = store.get('vod-lang') === 'en' ? 'en' : 'tl';
+// Scratch days: the first day, then 2 random days in each week (different per phone)
+function isScratchDay(seed, day){
+  if (day === 0) return true;
+  const r = rng(seed ^ Math.imul(Math.floor(day / 7) + 1, 2654435761));
+  const a = Math.floor(r() * 7), b = (a + 1 + Math.floor(r() * 6)) % 7;
+  return day % 7 === a || day % 7 === b;
+}
+const today = y + '-' + m + '-' + d;
+const preview = /[?&]scratch=1\b/.test(location.search); // add ?scratch=1 to the link to try the card
+const scratchDay = preview || isScratchDay(deviceSeed(), day);
+const surprise = S[Math.floor(rng(deviceSeed() + day * 7919)() * S.length)];
+let covered = scratchDay && (preview || store.get('vod-scratched') !== today);
 function text(){ const v = lang === 'en' ? item.ve : item.vt, r = lang === 'en' ? item.re : item.rt, g = lang === 'en' ? item.me : item.mt;
-  return v + '\n— ' + r + '\n\n' + g + '\n\n' + location.origin + location.pathname; }
+  return v + '\n— ' + r + '\n\n' + g + (scratchDay ? '\n\n✨ ' + surprise[lang === 'en' ? 1 : 0] : '') + '\n\n' + location.origin + location.pathname; }
 function render(){
   const t = T[lang];
   document.documentElement.lang = lang === 'en' ? 'en' : 'tl';
   $('date').textContent = lang === 'en' ? `${t.days[dow]}, ${t.months[m-1]} ${d}, ${y}` : `${t.days[dow]}, ${d} ${t.months[m-1]} ${y}`;
-  for (const k of ['title','msgh','share','copy','back','src']) $(k).textContent = t[k];
+  for (const k of ['title','msgh','share','copy','back','src','how','skip','bonush']) $(k).textContent = t[k];
   $('verse').textContent = lang === 'en' ? item.ve : item.vt;
   $('ref').textContent = lang === 'en' ? item.re : item.rt;
   $('msg').textContent = lang === 'en' ? item.me : item.mt;
+  $('bonustext').textContent = surprise[lang === 'en' ? 1 : 0];
   $('b-tl').setAttribute('aria-pressed', lang === 'tl'); $('b-en').setAttribute('aria-pressed', lang === 'en');
   $('note').textContent = '';
   document.title = t.title;
@@ -156,7 +217,61 @@ $('share').addEventListener('click', async () => {
   if (navigator.share) { try { await navigator.share({ text: text() }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
   copy();
 });
+// The scratch card
+const foil = $('foil'), box = $('reveal'), ctx = foil.getContext('2d');
+let last = null, strokes = 0, foilWidth = 0;
+function show(on){
+  for (const id of ['foil','tut','skip']) $(id).hidden = on;
+  $('rest').hidden = !on;
+  $('under').inert = !on;
+  $('under').style.visibility = on ? '' : 'hidden';
+  box.classList.toggle('covered', !on);
+  document.body.classList.toggle('scratching', !on);
+}
+function paint(){
+  const w = box.clientWidth, h = box.clientHeight, k = window.devicePixelRatio || 1;
+  foilWidth = w; foil.width = w * k; foil.height = h * k;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, w, h);
+  g.addColorStop(0, '#c8912f'); g.addColorStop(.5, '#f6cf6a'); g.addColorStop(1, '#c8912f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,.35)';
+  for (let i = 0; i < 90; i++) ctx.fillRect((i * 137.5) % w, (i * 83.3) % h, 3, 3);
+  box.classList.remove('started');
+}
+function reveal(){
+  if (!covered) return;
+  covered = false; last = null;
+  store.set('vod-scratched', today);
+  show(true);
+  $('under').classList.add('pop');
+}
+function cleared(){
+  const px = ctx.getImageData(0, 0, foil.width, foil.height).data;
+  let gone = 0, n = 0;
+  for (let i = 3; i < px.length; i += 4 * 97) { n++; if (px[i] === 0) gone++; }
+  return gone / n;
+}
+function scratch(e){
+  const b = foil.getBoundingClientRect(), p = [e.clientX - b.left, e.clientY - b.top];
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.lineWidth = 48; ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(...(last || p)); ctx.lineTo(p[0] + .1, p[1]); ctx.stroke();
+  ctx.globalCompositeOperation = 'source-over';
+  last = p; box.classList.add('started');
+  if (++strokes % 8 === 0 && cleared() > .45) reveal();
+}
+foil.addEventListener('pointerdown', e => { foil.setPointerCapture(e.pointerId); last = null; scratch(e); });
+foil.addEventListener('pointermove', e => { if (last) scratch(e); });
+for (const t of ['pointerup','pointercancel']) foil.addEventListener(t, () => { last = null; if (covered && cleared() > .45) reveal(); });
+$('skip').addEventListener('click', reveal);
 render();
+$('bonus').hidden = !scratchDay;
+if (covered) {
+  show(false); paint();
+  // Repaint only when the width changes (rotating the phone), not when the address bar moves
+  addEventListener('resize', () => { if (covered && box.clientWidth !== foilWidth) paint(); });
+}
 // If the page stays open past midnight, load the next day's verse
 const now = new Date(), msLeft = (24*3600 - ((now.getUTCHours() + 8) % 24 * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds())) * 1000 + 2000;
 setTimeout(() => location.reload(), msLeft);
