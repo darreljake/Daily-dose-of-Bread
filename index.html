@@ -38,6 +38,12 @@ blockquote{margin:0;font:500 clamp(23px,5.6vw,30px)/1.38 Fraunces,Georgia,serif;
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 0}
 .acts button{font:600 16px/1 inherit;font-family:inherit;min-height:48px;padding:0 20px;border-radius:12px;border:2px solid var(--wine);background:var(--wine);color:#fff7ef;cursor:pointer}
 .acts button.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.photo{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 24px);overflow:auto;padding:16px;border:0;border-radius:18px;background:var(--bg);color:var(--ink);text-align:center}
+.photo::backdrop{background:rgba(20,8,10,.75)}
+.photo img{display:block;width:auto;max-width:100%;max-height:60dvh;margin:0 auto;border-radius:12px}
+.photo p{margin:12px 0 0;font-size:16px}
+.photo .acts{justify-content:center;margin-top:14px}
+.photo .acts a{display:inline-flex;align-items:center;font-weight:600;font-size:16px;min-height:48px;padding:0 20px;border-radius:12px;background:var(--wine);color:#fff7ef;text-decoration:none}
 .note{min-height:1.4em;margin:10px 0 0;font-size:15px;color:var(--soft)}
 footer{max-width:720px;margin:0 auto;padding:18px 18px 36px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
 footer p{margin:6px 0}
@@ -113,6 +119,14 @@ footer p{margin:6px 0}
   <p class="note" id="note" aria-live="polite"></p>
   </div>
 </main>
+<dialog class="photo" id="photo" aria-labelledby="photohow">
+  <img id="photoimg" alt="">
+  <p id="photohow"></p>
+  <div class="acts">
+    <a id="photosave" download="talata.png"></a>
+    <button type="button" class="ghost" id="photoclose"></button>
+  </div>
+</dialog>
 <footer>
   <p id="back">Bumalik bukas para sa panibagong talata.</p>
   <p id="src">Mga talata: Ang Biblia (1905) at Berean Standard Bible.</p>
@@ -123,12 +137,12 @@ footer p{margin:6px 0}
 const D = JSON.parse(document.getElementById('data').textContent);
 const START = Date.UTC(2026, 11, 25); // Dec 25, 2026
 const T = {
-  tl: {title:'Talata para sa araw na ito', msgh:'Mensahe para sa iyo', share:'Ibahagi', copy:'Kopyahin', how:'Kuskusin ang gintong card gamit ang daliri mo.', skip:'Ipakita na lang', bonush:'✨ May surprise ka ngayon!',
+  tl: {title:'Talata para sa araw na ito', msgh:'Mensahe para sa iyo', share:'Ibahagi ang photo', photohow:'Pindutin nang matagal ang photo para i-save, tapos i-post mo sa social media.', photosave:'I-download', photoclose:'Isara', bible:'Ang Biblia (1905)', copy:'Kopyahin', how:'Kuskusin ang gintong card gamit ang daliri mo.', skip:'Ipakita na lang', bonush:'✨ May surprise ka ngayon!',
        back:'Bumalik bukas para sa panibagong talata.', src:'Mga talata: Ang Biblia (1905) at Berean Standard Bible.',
        copied:'Nakopya na. Maaari mo nang i-paste at ipadala.', fail:'Hindi makopya sa device na ito.',
        days:['Linggo','Lunes','Martes','Miyerkules','Huwebes','Biyernes','Sabado'],
        months:['Enero','Pebrero','Marso','Abril','Mayo','Hunyo','Hulyo','Agosto','Setyembre','Oktubre','Nobyembre','Disyembre']},
-  en: {title:'Verse for today', msgh:'A message for you', share:'Share', copy:'Copy', how:'Rub the gold card with your finger.', skip:'Just show me', bonush:'✨ You got a surprise today!',
+  en: {title:'Verse for today', msgh:'A message for you', share:'Share photo', photohow:'Press and hold the photo to save it, then post it on social media.', photosave:'Download', photoclose:'Close', bible:'Berean Standard Bible', copy:'Copy', how:'Rub the gold card with your finger.', skip:'Just show me', bonush:'✨ You got a surprise today!',
        back:'Come back tomorrow for a new verse.', src:'Verses: Berean Standard Bible and Ang Biblia (1905).',
        copied:'Copied. You can paste it and send it.', fail:'Copying is not available on this device.',
        days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
@@ -197,7 +211,7 @@ function render(){
   const t = T[lang];
   document.documentElement.lang = lang === 'en' ? 'en' : 'tl';
   $('date').textContent = lang === 'en' ? `${t.days[dow]}, ${t.months[m-1]} ${d}, ${y}` : `${t.days[dow]}, ${d} ${t.months[m-1]} ${y}`;
-  for (const k of ['title','msgh','share','copy','back','src','how','skip','bonush']) $(k).textContent = t[k];
+  for (const k of ['title','msgh','share','copy','back','src','how','skip','bonush','photohow','photosave','photoclose']) $(k).textContent = t[k];
   $('verse').textContent = lang === 'en' ? item.ve : item.vt;
   $('ref').textContent = lang === 'en' ? item.re : item.rt;
   $('msg').textContent = lang === 'en' ? item.me : item.mt;
@@ -205,6 +219,7 @@ function render(){
   $('b-tl').setAttribute('aria-pressed', lang === 'tl'); $('b-en').setAttribute('aria-pressed', lang === 'en');
   $('note').textContent = '';
   document.title = t.title;
+  makePhoto();
 }
 $('b-tl').addEventListener('click', () => { lang = 'tl'; store.set('vod-lang', lang); render(); });
 $('b-en').addEventListener('click', () => { lang = 'en'; store.set('vod-lang', lang); render(); });
@@ -213,9 +228,74 @@ async function copy(){
   catch(e){ $('note').textContent = T[lang].fail; }
 }
 $('copy').addEventListener('click', copy);
+// The verse as a 1080x1350 photo. It is made ahead of time, because iPhones only
+// open the share sheet right after a tap.
+let photo = null, photoJob = null, photoURL = '';
+function wrap(c, str, width){
+  const lines = []; let line = '';
+  for (const word of str.split(/\s+/)) {
+    const next = line ? line + ' ' + word : word;
+    if (line && c.measureText(next).width > width) { lines.push(line); line = word; } else line = next;
+  }
+  lines.push(line);
+  return lines;
+}
+async function drawPhoto(en){
+  const t = T[en ? 'en' : 'tl'], verse = en ? item.ve : item.vt, W = 1080, H = 1350;
+  if (document.fonts) await Promise.race([
+    Promise.allSettled(['500 60px Fraunces', '600 60px Fraunces', '600 34px "Source Sans 3"'].map(f => document.fonts.load(f, verse))),
+    new Promise(r => setTimeout(r, 3000))
+  ]);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), serif = 'Fraunces,Georgia,serif', sans = '"Source Sans 3",system-ui,sans-serif';
+  c.fillStyle = '#6b1d2c'; c.fillRect(0, 0, W, H);
+  // Sunrise, as in the page header
+  c.save(); c.translate(0, H - 300); c.scale(1.5, 1.5);
+  c.fillStyle = 'rgba(246,207,106,.09)';
+  for (let i = 0; i < 9; i++) { const g = Math.PI * (1 + (i + .5) / 9);
+    c.beginPath(); c.moveTo(360, 190); c.lineTo(360 + 1100 * Math.cos(g - .07), 190 + 1100 * Math.sin(g - .07)); c.lineTo(360 + 1100 * Math.cos(g + .07), 190 + 1100 * Math.sin(g + .07)); c.fill(); }
+  c.fillStyle = '#f6cf6a'; c.beginPath(); c.arc(360, 190, 74, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(246,207,106,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(360, 190, 96, 0, 7); c.stroke();
+  c.fillStyle = '#8a2b3c'; c.fill(new Path2D('M0 160 C120 120 220 150 330 172 C430 192 560 130 720 150 L720 200 L0 200Z'));
+  c.fillStyle = '#541522'; c.fill(new Path2D('M0 184 C150 160 260 178 380 190 C500 200 610 172 720 178 L720 200 L0 200Z'));
+  c.restore();
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f6cf6a'; c.font = '600 38px ' + sans; c.fillText(t.title, W / 2, 110);
+  c.fillStyle = '#f5dcd6'; c.font = '600 30px ' + sans; c.fillText($('date').textContent, W / 2, 156);
+  // Largest text size that fits between the date and the sunrise
+  let size = 78, lines;
+  for (;; size -= 2) { c.font = `500 ${size}px ${serif}`; lines = wrap(c, verse, W - 180); if (lines.length * size * 1.34 <= 700 || size <= 30) break; }
+  const lh = size * 1.34, top = 210 + (820 - (lines.length * lh + 110)) / 2;
+  c.fillStyle = '#fff7ef'; lines.forEach((l, i) => c.fillText(l, W / 2, top + size + i * lh));
+  const y2 = top + lines.length * lh;
+  c.fillStyle = '#f6cf6a'; c.font = `600 44px ${serif}`; c.fillText(en ? item.re : item.rt, W / 2, y2 + 68);
+  c.fillStyle = '#f5dcd6'; c.font = '600 26px ' + sans; c.fillText(t.bible, W / 2, y2 + 108);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) throw new Error('no photo');
+  return new File([blob], 'talata.png', {type:'image/png'});
+}
+function makePhoto(){
+  photo = null;
+  const job = photoJob = drawPhoto(lang === 'en');
+  job.then(f => { if (job === photoJob) photo = f; }, () => {});
+}
+// For browsers that cannot share photos (such as the one inside Messenger): show it to save
+function showPhoto(file){
+  if (photoURL) URL.revokeObjectURL(photoURL);
+  photoURL = URL.createObjectURL(file);
+  $('photoimg').src = $('photosave').href = photoURL;
+  $('photoimg').alt = $('verse').textContent + ' ' + $('ref').textContent;
+  $('photo').showModal();
+}
+$('photoclose').addEventListener('click', () => $('photo').close());
 $('share').addEventListener('click', async () => {
-  if (navigator.share) { try { await navigator.share({ text: text() }); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
-  copy();
+  let file = photo;
+  try { if (!file) file = await photoJob; } catch(e){ copy(); return; }
+  if (navigator.canShare && navigator.canShare({files:[file]})) {
+    // Photo only: with text added, some apps drop the photo
+    try { await navigator.share({files:[file]}); return; } catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  showPhoto(file);
 });
 // The scratch card
 const foil = $('foil'), box = $('reveal'), ctx = foil.getContext('2d');
