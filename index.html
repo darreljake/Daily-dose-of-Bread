@@ -250,7 +250,7 @@ async function drawPhoto(en){
   const c = cv.getContext('2d'), serif = 'Fraunces,Georgia,serif', sans = '"Source Sans 3",system-ui,sans-serif';
   c.fillStyle = '#6b1d2c'; c.fillRect(0, 0, W, H);
   // Sunrise, as in the page header
-  c.save(); c.translate(0, H - 300); c.scale(1.5, 1.5);
+  c.save(); c.translate(0, H - 364); c.scale(1.5, 1.5);
   c.fillStyle = 'rgba(246,207,106,.09)';
   for (let i = 0; i < 9; i++) { const g = Math.PI * (1 + (i + .5) / 9);
     c.beginPath(); c.moveTo(360, 190); c.lineTo(360 + 1100 * Math.cos(g - .07), 190 + 1100 * Math.sin(g - .07)); c.lineTo(360 + 1100 * Math.cos(g + .07), 190 + 1100 * Math.sin(g + .07)); c.fill(); }
@@ -259,7 +259,9 @@ async function drawPhoto(en){
   c.fillStyle = '#8a2b3c'; c.fill(new Path2D('M0 160 C120 120 220 150 330 172 C430 192 560 130 720 150 L720 200 L0 200Z'));
   c.fillStyle = '#541522'; c.fill(new Path2D('M0 184 C150 160 260 178 380 190 C500 200 610 172 720 178 L720 200 L0 200Z'));
   c.restore();
+  c.fillStyle = '#541522'; c.fillRect(0, H - 66, W, 66);
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  c.fillStyle = '#f6cf6a'; c.font = '600 30px ' + sans; c.fillText('Daily Dose of Bread', W / 2, H - 30);
   c.fillStyle = '#f6cf6a'; c.font = '600 38px ' + sans; c.fillText(t.title, W / 2, 110);
   c.fillStyle = '#f5dcd6'; c.font = '600 30px ' + sans; c.fillText($('date').textContent, W / 2, 156);
   // Largest text size that fits between the date and the sunrise
