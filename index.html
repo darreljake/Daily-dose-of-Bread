@@ -56,14 +56,38 @@ footer p{margin:6px 0}
 .tut{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:#3a1018;pointer-events:none;transition:opacity .3s}
 .tut strong{font:600 clamp(24px,6.5vw,32px)/1.2 Fraunces,Georgia,serif}
 .tut .hand{font-size:44px;line-height:1}
+.hand i{font-style:normal}
 .tut span:last-child{font-weight:600}
 .started .tut{opacity:0}
+.stage{position:absolute;inset:0;border-radius:16px;overflow:hidden;touch-action:none;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.stage svg{display:block;width:100%;height:100%}
+.tut.over{justify-content:space-between;padding:16px 14px}
+.tut.over strong{font-size:clamp(21px,5.8vw,26px)}
+.tut.over .hand{position:absolute;left:50%;margin-left:-22px}
+#s-bread{background:radial-gradient(circle at 50% 55%,#fbeecb,#eccb86);cursor:grab}
+.tut.bread .hand{top:178px;width:120px;margin-left:-60px;display:flex;justify-content:space-between}
+.steam{opacity:0;fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round}
+#s-bread.back .half{transition:transform .35s ease-out}
+#s-letter{background:linear-gradient(160deg,#8a2b3c,#541522)}
+.tut.letter,.tut.candle{color:#fff3dc}
+.tut.letter .hand{top:214px}
+.flap,.flapback{transform-box:view-box;transform-origin:180px 128px}
+.flapback{transform:scaleY(0)}
+.open .seal{opacity:0;transition:opacity .25s}
+.open .flap{transform:scaleY(0);transition:transform .3s ease-in .2s}
+.open .flapback{transform:scaleY(-1);transition:transform .3s ease-out .5s}
+.open .sheet{transform:translateY(-84px);transition:transform .6s ease-out .8s}
+#s-candle{background:#140a0b}
+.tut.candle .hand{top:214px}
+.flame{transform-box:view-box;transform-origin:180px 170px;transform:scale(0)}
 .skip{display:block;margin:10px auto 0;font:600 15px/1 inherit;font-family:inherit;min-height:44px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer}
 .skip:focus-visible{outline:3px solid var(--sun)}
 .bonus{margin:22px 0 0;padding:16px 18px;border:2px dashed var(--gold);border-radius:16px;text-align:center}
 .bonus h2{margin:0 0 4px;font:600 16px/1.3 inherit;font-family:inherit;color:var(--soft)}
 .bonus p{margin:0;font-size:19px;font-weight:600}
-@media(prefers-reduced-motion:no-preference){.hand{animation:rub 1.4s ease-in-out infinite}@keyframes rub{0%,100%{transform:translateX(-44px) rotate(-12deg)}50%{transform:translateX(44px) rotate(12deg)}}
+@media(prefers-reduced-motion:no-preference){.letter .hand,.candle .hand{animation-name:tap!important}@keyframes tap{0%,100%{transform:translateY(12px)}50%{transform:none}}
+.bread .hand{animation:none!important}.bread .hand i{animation:pull 1.4s ease-in-out infinite alternate}.bread .hand i:last-child{--x:22px}@keyframes pull{to{transform:translateX(var(--x,-22px))}}
+.hand{animation:rub 1.4s ease-in-out infinite}@keyframes rub{0%,100%{transform:translateX(-44px) rotate(-12deg)}50%{transform:translateX(44px) rotate(12deg)}}
 .pop{animation:pop .5s ease-out}@keyframes pop{from{transform:scale(.85);opacity:0}}
 .rays{transform-origin:360px 190px;animation:turn 90s linear infinite}@keyframes turn{to{transform:rotate(360deg)}}}
 </style>
@@ -100,9 +124,43 @@ footer p{margin:6px 0}
       </section>
     </div>
     <canvas class="foil" id="foil" aria-hidden="true" hidden></canvas>
+    <div class="stage" id="s-bread" aria-hidden="true" hidden>
+      <svg viewBox="0 6 360 320">
+        <defs><radialGradient id="crust" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#e9b062"/><stop offset=".6" stop-color="#cf8a3d"/><stop offset="1" stop-color="#a9642a"/></radialGradient>
+        <radialGradient id="shine"><stop offset="0" stop-color="#fffbe6"/><stop offset=".5" stop-color="#ffe28a" stop-opacity=".8"/><stop offset="1" stop-color="#ffe28a" stop-opacity="0"/></radialGradient></defs>
+        <ellipse cx="180" cy="252" rx="128" ry="12" fill="#a9642a" opacity=".25"/>
+        <circle id="breadglow" cx="180" cy="180" r="105" fill="url(#shine)" opacity="0"/>
+        <g class="steam" id="steam"><path d="M160 140q-14-18 0-34t0-34"/><path d="M182 128q-14-18 0-34t0-34"/><path d="M204 140q-14-18 0-34t0-34"/></g>
+        <g class="half" data-side="-1"><path d="M176 116Q200 130 192 150 204 168 190 184 202 202 190 218 196 238 172 247Z" fill="#fff1cf"/></g>
+        <g class="half" data-side="1"><path d="M184 116Q160 130 168 150 156 168 170 184 158 202 170 218 164 238 188 247Z" fill="#fff1cf"/></g>
+        <g class="half" data-side="-1"><path d="M180 112C112 106 58 140 56 192 54 236 112 252 180 250L173 232 186 214 174 196 187 178 174 160 186 142 175 126Z" fill="url(#crust)"/><g fill="#fbe3b0" opacity=".85"><circle cx="100" cy="160" r="2.6"/><circle cx="122" cy="142" r="2.2"/><circle cx="142" cy="165" r="2.6"/><circle cx="112" cy="188" r="2.2"/><circle cx="154" cy="134" r="2"/><circle cx="84" cy="184" r="2.2"/><circle cx="144" cy="196" r="2.2"/></g></g>
+        <g class="half" data-side="1"><path d="M180 112C248 106 302 140 304 192 306 236 248 252 180 250L173 232 186 214 174 196 187 178 174 160 186 142 175 126Z" fill="url(#crust)"/><g fill="#fbe3b0" opacity=".85"><circle cx="260" cy="160" r="2.6"/><circle cx="238" cy="140" r="2.2"/><circle cx="216" cy="162" r="2.6"/><circle cx="246" cy="190" r="2.2"/><circle cx="206" cy="134" r="2"/><circle cx="278" cy="186" r="2.2"/><circle cx="214" cy="194" r="2.2"/></g></g>
+      </svg>
+    </div>
+    <div class="stage" id="s-letter" aria-hidden="true" hidden>
+      <svg viewBox="0 0 360 320">
+        <rect x="60" y="128" width="240" height="140" rx="6" fill="#d9bd8c"/>
+        <path class="flapback" d="M62 128H298L180 212Z" fill="#cfae78"/>
+        <g class="sheet"><rect x="78" y="134" width="204" height="124" rx="4" fill="#fffaf0"/><g stroke="#d8c3b0" stroke-width="4" stroke-linecap="round"><path d="M100 160H260M100 178H246M100 196H260"/></g></g>
+        <path d="M60 134V262Q60 268 66 268H294Q300 268 300 262V134L180 214Z" fill="#f3dfb8"/>
+        <path d="M62 266L164 198M298 266L196 198" stroke="#d9bd8c" stroke-width="2"/>
+        <path class="flap" d="M60 128H300V136L187 220Q180 225 173 220L60 136Z" fill="#ead2a2" stroke="#d2b47e" stroke-width="2"/>
+        <g class="seal"><circle cx="180" cy="200" r="25" fill="#a3182f"/><circle cx="180" cy="200" r="18" fill="none" stroke="#d3485c" stroke-width="2"/><path d="M180 189V211M172 196H188" stroke="#f6cf6a" stroke-width="4" stroke-linecap="round"/></g>
+      </svg>
+    </div>
+    <div class="stage" id="s-candle" aria-hidden="true" hidden>
+      <svg viewBox="0 12 360 320">
+        <defs><radialGradient id="light"><stop offset="0" stop-color="#ffdf8a" stop-opacity=".95"/><stop offset=".45" stop-color="#e39a3b" stop-opacity=".45"/><stop offset="1" stop-color="#e39a3b" stop-opacity="0"/></radialGradient></defs>
+        <circle id="candleglow" cx="180" cy="150" r="260" fill="url(#light)" opacity="0"/>
+        <ellipse cx="180" cy="272" rx="62" ry="11" fill="#8f6a2c"/><ellipse cx="180" cy="268" rx="62" ry="11" fill="#c8912f"/>
+        <path d="M156 184V266Q180 276 204 266V184Z" fill="#f1e2c4"/><ellipse cx="180" cy="184" rx="24" ry="7" fill="#fff6e0"/>
+        <path d="M180 184V166" stroke="#6b5a4a" stroke-width="4" stroke-linecap="round"/>
+        <g class="flame" id="flame"><path d="M180 100C200 130 204 144 200 156 196 172 164 172 160 156 156 144 162 130 180 100Z" fill="#f6a63a"/><path d="M180 126C190 142 192 150 189 158 186 168 174 168 171 158 168 150 171 142 180 126Z" fill="#fff3b8"/></g>
+      </svg>
+    </div>
     <div class="tut" id="tut" hidden>
-      <strong lang="en">Scratch to get your daily dose</strong>
-      <span class="hand" aria-hidden="true">👆</span>
+      <strong lang="en" id="call">Scratch to get your daily dose</strong>
+      <span class="hand" id="hand" aria-hidden="true">👆</span>
       <span id="how"></span>
     </div>
   </div>
@@ -137,12 +195,12 @@ footer p{margin:6px 0}
 const D = JSON.parse(document.getElementById('data').textContent);
 const START = Date.UTC(2026, 11, 25); // Dec 25, 2026
 const T = {
-  tl: {title:'Talata para sa araw na ito', msgh:'Mensahe para sa iyo', share:'Ibahagi ang photo', photohow:'Pindutin nang matagal ang photo para i-save, tapos i-post mo sa social media.', photosave:'I-download', photoclose:'Isara', bible:'Ang Biblia (1905)', copy:'Kopyahin', how:'Kuskusin ang gintong card gamit ang daliri mo.', skip:'Ipakita na lang', bonush:'✨ May surprise ka ngayon!',
+  tl: {title:'Talata para sa araw na ito', msgh:'Mensahe para sa iyo', share:'Ibahagi ang photo', photohow:'Pindutin nang matagal ang photo para i-save, tapos i-post mo sa social media.', photosave:'I-download', photoclose:'Isara', bible:'Ang Biblia (1905)', copy:'Kopyahin', how:{scratch:'Kuskusin ang gintong card gamit ang daliri mo.', bread:'Hilahin pahati ang pandesal.', letter:'Pindutin ang pulang selyo para mabuksan.', candle:'Pindutin nang matagal hanggang umilaw.'}, skip:'Ipakita na lang', bonush:'✨ May surprise ka ngayon!',
        back:'Bumalik bukas para sa panibagong talata.', src:'Mga talata: Ang Biblia (1905) at Berean Standard Bible.',
        copied:'Nakopya na. Maaari mo nang i-paste at ipadala.', fail:'Hindi makopya sa device na ito.',
        days:['Linggo','Lunes','Martes','Miyerkules','Huwebes','Biyernes','Sabado'],
        months:['Enero','Pebrero','Marso','Abril','Mayo','Hunyo','Hulyo','Agosto','Setyembre','Oktubre','Nobyembre','Disyembre']},
-  en: {title:'Verse for today', msgh:'A message for you', share:'Share photo', photohow:'Press and hold the photo to save it, then post it on social media.', photosave:'Download', photoclose:'Close', bible:'Berean Standard Bible', copy:'Copy', how:'Rub the gold card with your finger.', skip:'Just show me', bonush:'✨ You got a surprise today!',
+  en: {title:'Verse for today', msgh:'A message for you', share:'Share photo', photohow:'Press and hold the photo to save it, then post it on social media.', photosave:'Download', photoclose:'Close', bible:'Berean Standard Bible', copy:'Copy', how:{scratch:'Rub the gold card with your finger.', bread:'Drag sideways to pull the bread apart.', letter:'Tap the red seal to open it.', candle:'Press and hold until it lights up.'}, skip:'Just show me', bonush:'✨ You got a surprise today!',
        back:'Come back tomorrow for a new verse.', src:'Verses: Berean Standard Bible and Ang Biblia (1905).',
        copied:'Copied. You can paste it and send it.', fail:'Copying is not available on this device.',
        days:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
@@ -193,15 +251,27 @@ const item = D[order(deviceSeed())[day % D.length]];
 const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 const $ = id => document.getElementById(id);
 let lang = store.get('vod-lang') === 'en' ? 'en' : 'tl';
-// Scratch days: the first day, then 2 random days in each week (different per phone)
-function isScratchDay(seed, day){
-  if (day === 0) return true;
-  const r = rng(seed ^ Math.imul(Math.floor(day / 7) + 1, 2654435761));
+// Surprise days: the first day, then 2 random days in each week (different per phone)
+function surpriseDays(seed, week){
+  const r = rng(seed ^ Math.imul(week + 1, 2654435761));
   const a = Math.floor(r() * 7), b = (a + 1 + Math.floor(r() * 6)) % 7;
-  return day % 7 === a || day % 7 === b;
+  return [Math.min(a, b), Math.max(a, b)];
+}
+function isScratchDay(seed, day){ return day === 0 || surpriseDays(seed, Math.floor(day / 7)).includes(day % 7); }
+// Ways to open the verse. All four come up once, in a random order, every two weeks.
+const CALL = {scratch:'Scratch to get your daily dose', bread:'Break the bread to get your daily dose',
+  letter:'Open the letter to get your daily dose', candle:'Light the candle to get your daily dose'};
+function kindFor(seed, day){
+  const week = Math.floor(day / 7), nth = week % 2 * 2 + Math.max(0, surpriseDays(seed, week).indexOf(day % 7));
+  const o = Object.keys(CALL), r = rng(seed ^ Math.imul(Math.floor(week / 2) + 1, 1597334677));
+  for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+  return o[nth];
 }
 const today = y + '-' + m + '-' + d;
-const preview = /[?&]scratch=1\b/.test(location.search); // add ?scratch=1 to the link to try the card
+// To try one on any day, add this to the link: ?try=scratch, ?try=bread, ?try=letter or ?try=candle
+const asked = new URLSearchParams(location.search), tryKind = asked.get('scratch') === '1' ? 'scratch' : asked.get('try');
+const preview = Object.keys(CALL).includes(tryKind);
+const kind = preview ? tryKind : kindFor(deviceSeed(), day);
 const scratchDay = preview || isScratchDay(deviceSeed(), day);
 const surprise = S[Math.floor(rng(deviceSeed() + day * 7919)() * S.length)];
 let covered = scratchDay && (preview || store.get('vod-scratched') !== today);
@@ -211,7 +281,8 @@ function render(){
   const t = T[lang];
   document.documentElement.lang = lang === 'en' ? 'en' : 'tl';
   $('date').textContent = lang === 'en' ? `${t.days[dow]}, ${t.months[m-1]} ${d}, ${y}` : `${t.days[dow]}, ${d} ${t.months[m-1]} ${y}`;
-  for (const k of ['title','msgh','share','copy','back','src','how','skip','bonush','photohow','photosave','photoclose']) $(k).textContent = t[k];
+  for (const k of ['title','msgh','share','copy','back','src','skip','bonush','photohow','photosave','photoclose']) $(k).textContent = t[k];
+  $('how').textContent = t.how[kind];
   $('verse').textContent = lang === 'en' ? item.ve : item.vt;
   $('ref').textContent = lang === 'en' ? item.re : item.rt;
   $('msg').textContent = lang === 'en' ? item.me : item.mt;
@@ -303,7 +374,7 @@ $('share').addEventListener('click', async () => {
 const foil = $('foil'), box = $('reveal'), ctx = foil.getContext('2d');
 let last = null, strokes = 0, foilWidth = 0;
 function show(on){
-  for (const id of ['foil','tut','skip']) $(id).hidden = on;
+  for (const id of [kind === 'scratch' ? 'foil' : 's-' + kind,'tut','skip']) $(id).hidden = on;
   $('rest').hidden = !on;
   $('under').inert = !on;
   $('under').style.visibility = on ? '' : 'hidden';
@@ -346,11 +417,65 @@ function scratch(e){
 foil.addEventListener('pointerdown', e => { foil.setPointerCapture(e.pointerId); last = null; scratch(e); });
 foil.addEventListener('pointermove', e => { if (last) scratch(e); });
 for (const t of ['pointerup','pointercancel']) foil.addEventListener(t, () => { last = null; if (covered && cleared() > .45) reveal(); });
+// Pull the bread apart
+function setUpBread(){
+  const el = $('s-bread'), halves = el.querySelectorAll('.half'), NEED = 110;
+  let from = null, pull = 0;
+  const draw = () => {
+    for (const h of halves) h.style.transform = `translateX(${h.dataset.side * pull / 2}px)`;
+    const p = Math.min(1, pull / NEED);
+    $('breadglow').style.opacity = p; $('steam').style.opacity = p * .9;
+  };
+  el.addEventListener('pointerdown', e => { if (from !== null || pull >= NEED) return; el.setPointerCapture(e.pointerId); from = e.clientX; el.classList.remove('back'); box.classList.add('started'); });
+  el.addEventListener('pointermove', e => {
+    if (from === null) return;
+    pull = Math.min(NEED, Math.abs(e.clientX - from)); draw();
+    if (pull >= NEED) { from = null; el.classList.add('back'); pull = 150; draw(); setTimeout(reveal, 700); }
+  });
+  for (const t of ['pointerup','pointercancel']) el.addEventListener(t, () => {
+    if (from === null) return;
+    from = null; pull = 0; el.classList.add('back'); draw(); box.classList.remove('started');
+  });
+}
+// Tap the seal to open the letter
+function setUpLetter(){
+  $('s-letter').addEventListener('click', () => {
+    if ($('s-letter').classList.contains('open')) return;
+    $('s-letter').classList.add('open'); box.classList.add('started'); setTimeout(reveal, 1700);
+  });
+}
+// Hold to light the candle; it fades if you let go early
+function setUpCandle(){
+  const el = $('s-candle');
+  let holding = false, lit = 0, then = 0, running = false;
+  const step = now => {
+    const dt = Math.min(50, now - then); then = now;
+    lit = Math.max(0, Math.min(1, lit + (holding ? dt / 1500 : -dt / 700)));
+    $('flame').style.transform = `scale(${lit})`; $('candleglow').style.opacity = lit;
+    if (lit === 1) { setTimeout(reveal, 700); return; }
+    if (lit === 0 && !holding) { running = false; box.classList.remove('started'); return; }
+    requestAnimationFrame(step);
+  };
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId); holding = true; box.classList.add('started');
+    if (!running) { running = true; then = performance.now(); requestAnimationFrame(step); }
+  });
+  for (const t of ['pointerup','pointercancel']) el.addEventListener(t, () => { holding = false; });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 $('skip').addEventListener('click', reveal);
 render();
 $('bonus').hidden = !scratchDay;
 if (covered) {
-  show(false); paint();
+  show(false);
+  $('call').textContent = CALL[kind];
+  if (kind !== 'scratch') $('tut').classList.add('over', kind);
+  if (kind === 'bread') { $('hand').innerHTML = '<i>👈</i><i>👉</i>'; setUpBread(); }
+  if (kind === 'letter') setUpLetter();
+  if (kind === 'candle') setUpCandle();
+}
+if (covered && kind === 'scratch') {
+  paint();
   // Repaint only when the width changes (rotating the phone), not when the address bar moves
   addEventListener('resize', () => { if (covered && box.clientWidth !== foilWidth) paint(); });
 }
